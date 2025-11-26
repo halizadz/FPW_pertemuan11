@@ -104,7 +104,7 @@
             width: 100%;
         }
         
-       .signature-box {
+        .signature-box {
             display: table-cell;
             width: 33%;
             text-align: left;
@@ -125,9 +125,6 @@
 <body>
     @php
         use Carbon\Carbon;
-
-        $periode_mulai = $products->min('created_at');
-        $periode_selesai = $products->max('created_at');
 
         $logoPath = public_path('images/logo.png');
         $logoBase64 = '';
@@ -151,7 +148,7 @@
                 <strong>Periode:</strong>
                 <strong>
                 @if($periode_mulai && $periode_selesai)
-                    {{ $periode_mulai->format('d/m/Y') }} s/d {{ $periode_selesai->format('d/m/Y') }}
+                    {{ Carbon::parse($periode_mulai)->format('d/m/Y') }} s/d {{ Carbon::parse($periode_selesai)->format('d/m/Y') }}
                 @else
                     Tidak ada data
                 @endif
@@ -166,13 +163,14 @@
         <thead>
             <tr>
                 <th style="width: 4%;">No</th>
-                <th style="width: 18%;">Name</th>
-                <th style="width: 8%;">Unit</th>
-                <th style="width: 12%;">Category</th>
-                <th style="width: 22%;">Description</th>
-                <th style="width: 8%;">Stock</th>
-                <th style="width: 15%;">Supplier</th>
-                <th style="width: 13%;">Barang Masuk</th>
+                <th style="width: 16%;">Name</th>
+                <th style="width: 7%;">Unit</th>
+                <th style="width: 10%;">Category</th>
+                <th style="width: 18%;">Description</th>
+                <th style="width: 7%;">Stock</th>
+                <th style="width: 12%;">Producer</th>
+                <th style="width: 14%;">Supplier</th>
+                <th style="width: 12%;">Barang Masuk</th>
             </tr>
         </thead>
         <tbody>
@@ -185,6 +183,7 @@
                 <td class="text-left">{{ $p->information ?? '-' }}</td>
                 <td>{{ $p->qty ?? 0 }}</td>
                 <td class="text-left">{{ $p->producer ?? '-' }}</td>
+                <td class="text-left">{{ $p->supplier ? $p->supplier->supplier_name : '-' }}</td>
                 <td>{{ $p->created_at ? Carbon::parse($p->created_at)->format('d/m/Y') : '-' }}</td>
             </tr>
             @endforeach

@@ -6,16 +6,33 @@ use App\Models\Product;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithEvents;
+use Maatwebsite\Excel\Concerns\WithMapping;
 use Maatwebsite\Excel\Events\AfterSheet;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 
-class ProductsExport implements FromCollection, WithHeadings, WithEvents
+class ProductsExport implements FromCollection, WithHeadings, WithEvents, WithMapping
 {
     public function collection()
     {
-        return Product::all();
+        return Product::with('supplier')->get();
+    }
+
+    public function map($product): array
+    {
+        return [
+            $product->id,
+            $product->product_name,
+            $product->unit,
+            $product->type,
+            $product->information,
+            $product->qty,
+            $product->producer,
+            $product->supplier ? $product->supplier->supplier_name : '-', // Tambahkan kolom supplier
+            $product->created_at,
+            $product->updated_at,
+        ];
     }
 
     public function headings(): array
@@ -27,7 +44,8 @@ class ProductsExport implements FromCollection, WithHeadings, WithEvents
             'Category',
             'Description',
             'Stock',
-            'Supplier',
+            'Producer',
+            'Supplier', // Tambahkan heading supplier
             'Created At',
             'Updated At',
         ];
@@ -44,15 +62,15 @@ class ProductsExport implements FromCollection, WithHeadings, WithEvents
 
                 // Baris 1: Nama Perusahaan
                 $sheet->setCellValue('A1', 'PT SUSU ALAM JAYA');
-                $sheet->mergeCells('A1:I1');
+                $sheet->mergeCells('A1:J1'); // Ubah dari I1 ke J1
                 
                 // Baris 2: Judul Laporan
                 $sheet->setCellValue('A2', 'Rekap Stock Produk Gudang');
-                $sheet->mergeCells('A2:I2');
+                $sheet->mergeCells('A2:J2'); // Ubah dari I2 ke J2
                 
                 // Baris 3: Periode
                 $sheet->setCellValue('A3', 'Periode ' . date('F Y'));
-                $sheet->mergeCells('A3:I3');
+                $sheet->mergeCells('A3:J3'); // Ubah dari I3 ke J3
 
                 // Style untuk baris 1 (Nama Perusahaan)
                 $sheet->getStyle('A1')->applyFromArray([
@@ -91,7 +109,7 @@ class ProductsExport implements FromCollection, WithHeadings, WithEvents
                 ]);
 
                 // Style untuk header tabel (baris 4)
-                $sheet->getStyle('A4:I4')->applyFromArray([
+                $sheet->getStyle('A4:J4')->applyFromArray([ // Ubah dari I4 ke J4
                     'font' => ['bold' => true, 'size' => 11],
                     'fill' => [
                         'fillType' => Fill::FILL_SOLID,
@@ -107,7 +125,7 @@ class ProductsExport implements FromCollection, WithHeadings, WithEvents
                 $lastRow = $sheet->getHighestRow();
 
                 // Apply border ke semua cell yang ada data
-                $sheet->getStyle('A4:I' . $lastRow)->applyFromArray([
+                $sheet->getStyle('A4:J' . $lastRow)->applyFromArray([ // Ubah dari I ke J
                     'borders' => [
                         'allBorders' => [
                             'borderStyle' => Border::BORDER_THIN,
@@ -122,7 +140,7 @@ class ProductsExport implements FromCollection, WithHeadings, WithEvents
                 $sheet->getStyle('F5:F' . $lastRow)->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
 
                 // Auto size columns
-                foreach(range('A','I') as $col) {
+                foreach(range('A','J') as $col) { // Ubah dari I ke J
                     $sheet->getColumnDimension($col)->setAutoSize(true);
                 }
 

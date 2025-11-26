@@ -21,9 +21,6 @@ class ProductController extends Controller
         // Mulai query builder
         $query = Product::with('supplier');
 
-        // Membuat query builder baru untuk model Product
-        // $query = Product::query();
-
         // Cek apakah ada parameter 'search' di request
         if ($request->has('search') && $request->search != '') {
             // Melakukan pencarian berdasarkan nama produk atau informasi
@@ -52,7 +49,7 @@ class ProductController extends Controller
         }
 
         // Jika tidak ada parameter 'search', langsung ambil produk dengan paginasi
-        $data = $query->paginate(2);
+        $data = $query->paginate(10);
         // return $data;
 
         return view("master-data.product-master.index-product", compact('data'));
@@ -63,7 +60,7 @@ class ProductController extends Controller
      */
     public function create()
     {
-        // $supplier = Supplier::all();
+        $supplier = Supplier::all();
         return view("master-data.product-master.create-product", compact('supplier'));
     }
 
@@ -111,8 +108,8 @@ class ProductController extends Controller
      */
     public function show(string $id)
     {
-        $product = Product::findOrFail($id);
-        return view('master-data.product-master.detail-product', compact('product'));
+        $product = Product::with('supplier')->findOrFail($id);
+    return view('master-data.product-master.detail-product', compact('product'));
     }
 
     /**
@@ -120,7 +117,7 @@ class ProductController extends Controller
      */
     public function edit(string $id)
     {
-        // $supplier = Supplier::all();
+        $supplier = Supplier::all();
         $product = Product::findOrFail($id);
         return view('master-data.product-master.edit-product', compact('product', 'supplier'));
     }
@@ -193,21 +190,24 @@ class ProductController extends Controller
 
 
     public function exportPdf()
-    {
-        $products = Product::all();
-        $periode_mulai = Product::min('created_at');
-        $periode_selesai = Product::max('created_at');
-
-        $pdf = Pdf::loadView('exports.product-pdf', compact('products', 'periode_mulai', 'periode_selesai'))
-            ->setPaper('a4', 'landscape');
-
-        return $pdf->download('product.pdf');
-    }
-
-  public function exportJpg()
 {
-    $products = Product::all();
-    $html = View::make('exports.product-pdf', compact('products'))->render();
+    $products = Product::with('supplier')->get();
+    $periode_mulai = Product::min('created_at');
+    $periode_selesai = Product::max('created_at');
+
+    $pdf = Pdf::loadView('exports.product-pdf', compact('products', 'periode_mulai', 'periode_selesai'))
+        ->setPaper('a4', 'landscape');
+
+    return $pdf->download('product.pdf');
+}
+
+public function exportJpg()
+{
+    $products = Product::with('supplier')->get(); // Tambahkan with('supplier')
+    $periode_mulai = Product::min('created_at');
+    $periode_selesai = Product::max('created_at');
+    
+    $html = View::make('exports.product-pdf', compact('products', 'periode_mulai', 'periode_selesai'))->render();
 
     // Pastikan folder exports ada, jika tidak buat foldernya
     $exportDir = public_path('exports');
@@ -218,7 +218,7 @@ class ProductController extends Controller
     $Path = public_path('exports/product.jpg');
 
     Browsershot::html($html)
-        ->windowSize(1024, 800)
+        ->windowSize(1920, 1080) // Ubah ukuran agar lebih lebar untuk kolom supplier
         ->save($Path);
 
     // Download ke device user dan hapus file dari server setelah download
